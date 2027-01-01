@@ -5,7 +5,6 @@ from unittest.mock import MagicMock, patch
 from fastapi import HTTPException
 from starlette.requests import Request
 
-os.environ.setdefault("JWT_SECRET", "unit-test-only-secret")
 os.environ.setdefault(
     "DATABASE_URL",
     "postgresql+psycopg2://test:test@127.0.0.1:5432/reconxplorer_test",

@@ -85,7 +85,7 @@ ReconXplorer is a web-based reconnaissance and threat intelligence platform. Its
 
 Before you begin, ensure you have the following installed on your machine:
 - **Python 3.11+**
-- **Node.js** (v20.9 or higher)
+- **Node.js** (v22 or higher)
 - **Docker** and **Docker Compose** (recommended)
 - **Bundled Docker scan tools:** Nmap, Whois, and DNS utilities (`dnsutils`)
 
