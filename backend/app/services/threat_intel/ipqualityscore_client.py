@@ -7,6 +7,12 @@ def fetch_ipqualityscore(target: str) -> dict:
     """
     Checks IP or domain reputation.
     """
+    if not settings.IPQUALITYSCORE_API_KEY:
+        return {
+            "provider": "ipqualityscore",
+            "error": "IPQualityScore API key not configured",
+        }
+
     url = f"{BASE_URL}/ip/{settings.IPQUALITYSCORE_API_KEY}/{target}"
 
     params = {
@@ -25,6 +31,13 @@ def fetch_ipqualityscore(target: str) -> dict:
             }
 
         data = response.json()
+        if data.get("success") is False:
+            return {
+                "provider": "ipqualityscore",
+                "error": data.get("message") or "IPQualityScore request unsuccessful",
+                "success": False,
+            }
+
         return {
             "provider": "ipqualityscore",
             "success": data.get("success"),

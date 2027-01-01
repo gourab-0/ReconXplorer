@@ -39,8 +39,9 @@ class Settings(BaseSettings):
     IPQUALITYSCORE_API_KEY: str = ""
     GOOGLE_SAFE_BROWSING_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
     OPENROUTER_API_KEY: str = ""
-    OPENROUTER_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
+    OPENROUTER_MODEL: str = "openrouter/free"
     OLLAMA_BASE_URL: str = "http://host.docker.internal:11434"
 
     # MAIL SETTINGS

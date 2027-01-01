@@ -41,3 +41,27 @@ services:
         sync: false
       - key: MAIL_VALIDATE_CERTS
         value: "true"
+      - key: SHODAN_API_KEY
+        sync: false
+      - key: SECURITYTRAILS_API_KEY
+        sync: false
+      - key: APININJAS_API_KEY
+        sync: false
+      - key: IPINFO_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false
+      - key: IPQUALITYSCORE_API_KEY
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-2.5-flash"
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: "openrouter/free"

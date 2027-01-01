@@ -80,7 +80,8 @@ def normalize_threat_intel(
     # --------------------
     # IPQualityScore Scoring
     # --------------------
-    ipqs_score = ipqs_data.get("risk_score", 0) if ipqs_data else 0
+    ipqs_valid = ipqs_data and "error" not in ipqs_data and ipqs_data.get("success") is not False
+    ipqs_score = ipqs_data.get("risk_score", 0) if ipqs_valid else 0
     signals["ipqs_risk_score"] = ipqs_score
     if ipqs_score >= 75:
         risk_score += 30

@@ -1,6 +1,7 @@
 import platform
 import shutil
 import subprocess
+import sys
 import json
 import os
 import re
@@ -102,7 +103,7 @@ def build_whatweb_command(target: str):
         "except Exception as e: "
         "    print(json.dumps({'error': str(e), 'partial': results}))"
     )
-    return ["python", "-c", fallback_code, target]
+    return [sys.executable, "-c", fallback_code, target]
 
 def execute_command(command: list, timeout: int = 300):
     """

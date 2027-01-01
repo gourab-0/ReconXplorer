@@ -36,3 +36,5 @@ dist/
 backend/ruby/
 backend/whatweb-bin/
 .neon
+.agents/
+skills-lock.json

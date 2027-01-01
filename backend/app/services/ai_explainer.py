@@ -6,9 +6,14 @@ from app.config import settings
 
 # Streamlined prioritized list for faster demo execution
 OPENROUTER_FREE_CHAIN = [
-    "deepseek/deepseek-r1:free",           # Top Reasoning (DeepSeek-R1)
-    "meta-llama/llama-3.3-70b-instruct:free", # Powerful General
-    "google/gemma-2-9b-it:free",           # Fast Alternative
+    "openrouter/free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+]
+
+GEMINI_FALLBACK_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 ]
 
 def _load_prompt():
@@ -18,15 +23,16 @@ def _load_prompt():
             return f.read()
     return "You are a cybersecurity analyst. Analyze the following scan data in plain English:"
 
-def _generate_with_gemini(prompt: str) -> str:
+def _generate_with_gemini(prompt: str, model_id: str | None = None) -> str:
     """Uses Google's Native Gemini API for large context data."""
     if not settings.GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY not configured")
     
     # Using the new google-genai SDK
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    chosen_model = (model_id or settings.GEMINI_MODEL or "").strip() or "gemini-2.5-flash"
     response = client.models.generate_content(
-        model='gemini-2.0-flash-exp',
+        model=chosen_model,
         contents=prompt
     )
     return response.text
@@ -93,20 +99,37 @@ def generate_ai_summary(scan_json: str) -> str:
     # Logic:
     # 1. Try Gemini FIRST (Most reliable and user has a key)
     if settings.GEMINI_API_KEY:
-        try:
-            print(f"[AI_EXPLAINER] Attempting primary generation with Gemini...")
-            return _generate_with_gemini(full_prompt)
-        except Exception as e:
-            print(f"[AI_EXPLAINER] Gemini failed: {e}. Falling back...")
+        gemini_models = []
+        configured_gemini = (settings.GEMINI_MODEL or "").strip()
+        if configured_gemini:
+            gemini_models.append(configured_gemini)
+        for m in GEMINI_FALLBACK_MODELS:
+            if m not in gemini_models:
+                gemini_models.append(m)
 
-    # 2. Try configured OpenRouter model
+        for model_id in gemini_models:
+            try:
+                print(f"[AI_EXPLAINER] Attempting primary generation with Gemini ({model_id})...")
+                return _generate_with_gemini(full_prompt, model_id)
+            except Exception as e:
+                print(f"[AI_EXPLAINER] Gemini ({model_id}) failed: {e}. Trying next...")
+
+    # 2. Try configured OpenRouter model and free fallback chain
     if settings.OPENROUTER_API_KEY:
-        try:
-            model = settings.OPENROUTER_MODEL or "meta-llama/llama-3.1-8b-instruct:free"
-            print(f"[AI_EXPLAINER] Attempting OpenRouter with {model}...")
-            return _generate_with_openrouter(full_prompt, model)
-        except Exception as e:
-            print(f"[AI_EXPLAINER] OpenRouter failed: {e}. Trying local fallback...")
+        openrouter_models = []
+        configured_or = (settings.OPENROUTER_MODEL or "").strip()
+        if configured_or:
+            openrouter_models.append(configured_or)
+        for m in OPENROUTER_FREE_CHAIN:
+            if m not in openrouter_models:
+                openrouter_models.append(m)
+
+        for model_id in openrouter_models:
+            try:
+                print(f"[AI_EXPLAINER] Attempting OpenRouter with {model_id}...")
+                return _generate_with_openrouter(full_prompt, model_id)
+            except Exception as e:
+                print(f"[AI_EXPLAINER] OpenRouter ({model_id}) failed: {e}. Trying next...")
 
     # 3. Final Fallback: Local Ollama (With increased timeout for CPU inference)
     OLLAMA_FALLBACK_MODELS = ["phi3:mini", "llama3:8b"]
