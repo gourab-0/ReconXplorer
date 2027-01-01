@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #197fe6;
+  --color-cyber-green: #00ff9d;
+  --color-deep-dark: #020617;
+  --color-dark-lighter: #0f172a;
+  --step-shadow-blue: none;
+  --step-shadow-blue-alt: none;
+  --step-shadow-green: none;
+}
+
+.group:hover .glass-panel {
+  --step-shadow-blue: 0 0 30px -8px rgba(59, 130, 246, 0.6);
+  --step-shadow-blue-alt: 0 0 30px -8px rgba(59, 130, 246, 0.45);
+  --step-shadow-green: 0 0 35px -8px rgba(0, 255, 157, 0.55);
+}
+
+body {
+  background-color: #030712;
+  color: #e2e8f0; /* slate-200 */
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+::selection {
+  background-color: rgba(59, 130, 246, 0.3); /* blue-500/30 */
+  color: white;
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.7) 100%);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.neon-glow-blue {
+  box-shadow: 0 0 20px -5px rgba(25, 127, 230, 0.5);
+}
+
+.half-moon-object {
+  position: absolute;
+  top: 50%;
+  right: -10%;
+  transform: translateY(-50%);
+  width: 80vh;
+  height: 80vh;
+  border-radius: 50%;
+  background: linear-gradient(225deg, #0f172a 0%, #020617 100%);
+  box-shadow: 
+      inset -20px 0 50px rgba(25, 127, 230, 0.3),
+      inset 10px 0 30px rgba(0, 255, 157, 0.2),
+      -15px 0 40px rgba(25, 127, 230, 0.4);
+  border-left: 2px solid rgba(25, 127, 230, 0.6);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.half-moon-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 100% 50%, transparent 60%, rgba(0, 255, 157, 0.1) 80%, rgba(25, 127, 230, 0.2) 100%);
+}
+
+.grid-pattern {
+  background-size: 40px 40px;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+}
+
+@keyframes flow {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.flow-line-animate {
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  background-size: 200% 100%;
+  animation: flow 3s linear infinite;
+}
+
+.step-glow-blue {
+  transition: all 0.3s ease;
+}
+.group:hover .step-glow-blue {
+  box-shadow: 0 0 30px -8px rgba(59, 130, 246, 0.6);
+}
+
+.step-glow-blue-alt {
+  transition: all 0.3s ease;
+}
+.group:hover .step-glow-blue-alt {
+  box-shadow: 0 0 30px -8px rgba(59, 130, 246, 0.45);
+}
+
+.step-glow-green {
+  transition: all 0.3s ease;
+}
+.group:hover .step-glow-green {
+  box-shadow: 0 0 35px -8px rgba(0, 255, 157, 0.55);
+}
