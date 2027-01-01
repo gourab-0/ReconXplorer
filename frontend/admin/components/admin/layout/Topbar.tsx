@@ -22,8 +22,6 @@ import { useState, useEffect } from "react";
 import { getNotifications, getCurrentUser, signOut } from "@/lib/api";
 import Link from "next/link";
 
-const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:3000";
-
 interface TopbarProps {
   onMenuClick: () => void;
 }
@@ -35,7 +33,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   const handleLogout = async () => {
     try {
         await signOut();
-        window.location.href = `${DASHBOARD_URL}/login`;
+        window.location.href = "/login";
     } catch (error) {
         console.error("Logout failed", error);
     }

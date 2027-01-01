@@ -9,9 +9,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminLayout } from "@/components/admin/layout/AdminLayout";
 import { LoadingState } from "@/components/admin/common/LoadingState";
-import { getCurrentUser } from "@/lib/api";
-
-const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:3000";
+import { getCurrentUser, signOut } from "@/lib/api";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -30,11 +28,12 @@ export default function AdminLayoutWrapper({ children }: AdminLayoutProps) {
           setIsAdmin(true);
           setIsLoading(false);
         } else {
-          window.location.href = `${DASHBOARD_URL}/login?error=admin_required`;
+          await signOut();
+          router.replace("/login");
         }
       } catch (error) {
         console.error("Admin auth verification failed:", error);
-        window.location.href = `${DASHBOARD_URL}/login?error=unauthorized`;
+        router.replace("/login");
       }
     };
 

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: reconxplorer-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./docker/Dockerfile.backend
+    dockerContext: .
+    healthCheckPath: /ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SCAN_ALLOWED_TARGETS
+        sync: false
+      - key: MAX_CONCURRENT_SCANS_PER_USER
+        value: "2"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_PORT
+        sync: false
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_STARTTLS
+        sync: false
+      - key: MAIL_SSL_TLS
+        sync: false
+      - key: MAIL_VALIDATE_CERTS
+        value: "true"

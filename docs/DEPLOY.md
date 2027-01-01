@@ -1,5 +1,8 @@
 # Supabase Database and Deployment Operations
 
+For the Vercel frontend and Render backend setup, see
+[DEPLOY_VERCEL_RENDER.md](DEPLOY_VERCEL_RENDER.md).
+
 ReconXplorer uses Supabase PostgreSQL for application data and Supabase Auth for
 identity. Keep the application connection in `DATABASE_URL`. Set
 `MIGRATION_DATABASE_URL` to the Supabase **direct** PostgreSQL connection when

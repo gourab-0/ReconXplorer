@@ -2,7 +2,6 @@ import axios, { type InternalAxiosRequestConfig } from "axios";
 import { createClient } from "@/lib/supabase/client";
 
 const API_URL = "/api/proxy";
-const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:3000";
 
 const api = axios.create({
   baseURL: API_URL,
@@ -37,7 +36,7 @@ api.interceptors.response.use(
     }
 
     if (typeof window !== "undefined") {
-      window.location.href = `${DASHBOARD_URL}/login`;
+      window.location.href = "/login";
     }
     return Promise.reject(error);
   },
