@@ -4,7 +4,7 @@ from app.models.user import User
 
 def check_and_reset_api_limit(db: Session, db_user: User):
     """
-    OBSOLETE: Reset logic disabled per user request.
-    API limits are now fixed totals (50 per user).
+    Automatic resets are disabled. New users receive a fixed 50-credit quota;
+    usage remains until an admin explicitly resets it.
     """
     pass

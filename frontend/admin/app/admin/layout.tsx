@@ -9,6 +9,9 @@ import { ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminLayout } from "@/components/admin/layout/AdminLayout";
 import { LoadingState } from "@/components/admin/common/LoadingState";
+import { getCurrentUser } from "@/lib/api";
+
+const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:3000";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -20,29 +23,18 @@ export default function AdminLayoutWrapper({ children }: AdminLayoutProps) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    // Simulate session check
-    // In production, this would validate the user's admin status
     const checkAdminStatus = async () => {
       try {
-        // For now, we'll assume the user is admin (development mode)
-        // In production, check with your auth backend
-        
-        // Simulated delay to show loading state
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        // Mock admin check
-        const mockIsAdmin = true; // Change to false to test redirect
-
-        if (!mockIsAdmin) {
-          router.push("/");
-          return;
+        const user = await getCurrentUser();
+        if (user?.is_admin) {
+          setIsAdmin(true);
+          setIsLoading(false);
+        } else {
+          window.location.href = `${DASHBOARD_URL}/login?error=admin_required`;
         }
-
-        setIsAdmin(true);
-        setIsLoading(false);
       } catch (error) {
-        console.error("[v0] Admin auth check failed:", error);
-        router.push("/");
+        console.error("Admin auth verification failed:", error);
+        window.location.href = `${DASHBOARD_URL}/login?error=unauthorized`;
       }
     };
 
@@ -53,7 +45,7 @@ export default function AdminLayoutWrapper({ children }: AdminLayoutProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen bg-black/95">
-        <LoadingState message="Verifying admin access..." fullScreen={false} />
+        <LoadingState message="Verifying admin credentials..." fullScreen={false} />
       </div>
     );
   }

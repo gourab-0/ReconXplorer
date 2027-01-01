@@ -41,10 +41,9 @@ def get_admin_user(current_user_payload: dict = Depends(get_current_user), db: S
     if not user:
         raise HTTPException(status_code=403, detail="Not authorized")
         
-    # Check if user is admin or the specific super-admin email
-    is_super_admin = user.email.lower() == settings.ADMIN_EMAIL.lower()
-    
-    if not (user.is_admin or is_super_admin):
+    # Authorization comes only from the persisted backend role. An email address
+    # must never grant admin access on its own.
+    if not user.is_admin:
          raise HTTPException(status_code=403, detail="Admin access required")
          
     return user
@@ -274,29 +273,6 @@ def update_default_limit(
     log_admin_action(db, admin.id, "UPDATE_DEFAULT_LIMIT", details=f"Set default daily limit to {config.default_limit}")
     return {"message": f"Default limit updated to {config.default_limit}"}
 
-@router.post("/users/{user_id}/verify")
-def verify_user(
-    user_id: str, 
-    db: Session = Depends(get_db), 
-    admin: User = Depends(get_admin_user)
-):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-        
-    user.is_verified = True
-    db.commit()
-    
-    log_admin_action(
-        db=db,
-        admin_id=admin.id,
-        action="VERIFY_USER",
-        target_user=user.email,
-        details=f"Manually verified user {user.id}"
-    )
-    
-    return {"message": f"User {user.email} verified successfully"}
-
 @router.post("/users/{user_id}/reset-api-key")
 def reset_user_api_key(
     user_id: str, 
@@ -448,7 +424,7 @@ def get_notifications(admin: User = Depends(get_admin_user), db: Session = Depen
         notifications.append({
             "id": f"user_{user.id}",
             "title": "New User Registration",
-            "message": f"{user.full_name} ({user.email}) needs verification.",
+            "message": f"{user.full_name} ({user.email}) has not confirmed their email with Supabase.",
             "type": "info",
             "timestamp": user.created_at
         })

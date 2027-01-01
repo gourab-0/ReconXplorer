@@ -4,12 +4,17 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const domain = process.env.NEXT_PUBLIC_SUPABASE_COOKIE_DOMAIN?.trim();
+  const cookieOptions = {
+    ...(domain ? { domain } : {}),
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+  };
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
-      cookieOptions: domain ? { domain } : undefined,
+      cookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll();

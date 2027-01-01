@@ -1,31 +1,47 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
+import { createClient } from "@/lib/supabase/client";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = "/api/proxy";
+const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:3000";
 
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
 });
 
-// Helper to get CSRF token from cookies
-function getCsrfToken() {
-    if (typeof document === 'undefined') return null;
-    return document.cookie
-      .split('; ')
-      .find(row => row.startsWith('csrf_token='))
-      ?.split('=')[1];
-}
-
-// Add CSRF token to all non-GET requests
-api.interceptors.request.use((config) => {
-    if (config.method && config.method.toLowerCase() !== 'get') {
-        const token = getCsrfToken();
-        if (token) {
-            config.headers['X-CSRF-Token'] = token;
-        }
-    }
+// Forward the Supabase access token to the backend API.
+api.interceptors.request.use(async (config) => {
+    const { data: { session } } = await createClient().auth.getSession();
+    if (session) config.headers.Authorization = `Bearer ${session.access_token}`;
     return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    if (
+      error.response?.status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry
+    ) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+    const supabase = createClient();
+    const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
+    if (session && !refreshError) {
+      originalRequest.headers.Authorization = `Bearer ${session.access_token}`;
+      return api(originalRequest);
+    }
+
+    if (typeof window !== "undefined") {
+      window.location.href = `${DASHBOARD_URL}/login`;
+    }
+    return Promise.reject(error);
+  },
+);
 
 export const getAdminStats = async () => {
   const response = await api.get("/admin/stats");
@@ -43,7 +59,8 @@ export const getCurrentUser = async () => {
 };
 
 export const signOut = async () => {
-    await api.post("/auth/logout");
+    const { error } = await createClient().auth.signOut({ scope: "local" });
+    if (error) throw new Error(error.message);
 };
 
 export const getSystemHealth = async () => {
@@ -83,11 +100,6 @@ export const resetAllApiUsage = async () => {
 
 export const updateDefaultApiLimit = async (limit: number) => {
     const response = await api.post("/admin/config/default-limit", { default_limit: limit });
-    return response.data;
-};
-
-export const verifyUser = async (userId: string) => {
-    const response = await api.post(`/admin/users/${userId}/verify`);
     return response.data;
 };
 

@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Settings, Save, RotateCcw, Toggle, Loader2 } from "lucide-react";
+import { Settings, Save, RotateCcw, Loader2 } from "lucide-react";
 import { AdminPageContainer } from "@/components/admin/common/AdminPageContainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

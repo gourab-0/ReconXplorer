@@ -9,3 +9,6 @@ from .passive_recon import PassiveReconResult
 from .threat_intel import ThreatIntelResult
 from .active_scan import ActiveScanResult
 from .recon_enhancement import ReconEnhancementResult
+from .audit_log import AuditLog
+from .api_quota import APIQuota
+from .scan_cache import ScanCache

@@ -12,25 +12,8 @@ conf = ConnectionConfig(
     MAIL_STARTTLS=settings.MAIL_STARTTLS,
     MAIL_SSL_TLS=settings.MAIL_SSL_TLS,
     USE_CREDENTIALS=True,
-    VALIDATE_CERTS=False,
+    VALIDATE_CERTS=settings.MAIL_VALIDATE_CERTS,
 )
-
-async def send_verification_email(email: str, otp: str):
-    message = MessageSchema(
-        subject="Verify your ReconXplorer account",
-        recipients=[email],
-        body=f"""
-Welcome to ReconXplorer.
-
-Your verification code is: {otp}
-
-This code expires in 10 minutes.
-""",
-        subtype="plain",
-    )
-
-    fm = FastMail(conf)
-    await fm.send_message(message)
 
 async def send_admin_notification(new_user_email: str, new_user_name: str):
     admin_email = settings.ADMIN_EMAIL

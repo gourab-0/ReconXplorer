@@ -55,7 +55,7 @@ export default function ApiLimitsPage() {
   };
 
   const handleEditUserLimit = async (user: any) => {
-    const newLimit = prompt(`Enter new daily API limit for ${user.full_name}:`, user.api_limit_daily || 10);
+    const newLimit = prompt(`Enter credit limit for ${user.full_name}:`, user.api_limit_daily || 50);
     if (newLimit === null) return;
     try {
       await adjustUserLimit(user.id, parseInt(newLimit));
@@ -151,7 +151,7 @@ export default function ApiLimitsPage() {
               </thead>
               <tbody className="divide-y divide-gray-800">
                 {users.map((user) => {
-                  const limit = user.api_limit_daily || 10;
+                  const limit = user.api_limit_daily || 50;
                   const used = user.api_limit_used || 0;
                   const percentage = (used / limit) * 100;
                   const usageColor =

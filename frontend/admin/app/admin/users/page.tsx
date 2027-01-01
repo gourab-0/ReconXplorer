@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Users as UsersIcon, MoreVertical, Radar, Check, X, Loader2 } from "lucide-react";
 import { AdminPageContainer } from "@/components/admin/common/AdminPageContainer";
-import { getUsers, verifyUser, resetUserApiKey, adjustUserLimit, suspendUser, deleteUser } from "@/lib/api";
+import { getUsers, resetUserApiKey, adjustUserLimit, suspendUser, deleteUser } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,16 +42,12 @@ export default function UsersPage() {
     if (['delete', 'suspend'].includes(action) && !confirm(`Are you sure you want to ${actionLabel} user ${user.email}?`)) return;
 
     try {
-      if (action === 'verify') {
-        await verifyUser(user.id);
-        alert(`User ${user.email} verified successfully`);
-      }
-      else if (action === 'reset-api') {
+      if (action === 'reset-api') {
         await resetUserApiKey(user.id);
         alert(`API key for ${user.email} has been reset`);
       }
       else if (action === 'adjust-limit') {
-        const newLimit = prompt(`Enter new daily API limit for ${user.full_name}:`, user.api_limit_daily || 10);
+        const newLimit = prompt(`Enter credit limit for ${user.full_name}:`, user.api_limit_daily || 50);
         if (newLimit === null) return;
         await adjustUserLimit(user.id, parseInt(newLimit));
         alert(`API limit for ${user.full_name} updated to ${newLimit}`);
@@ -118,7 +114,7 @@ export default function UsersPage() {
             </thead>
             <tbody className="divide-y divide-gray-800">
               {users.map((user) => {
-                const limit = user.api_limit_daily || 10;
+                const limit = user.api_limit_daily || 50;
                 const used = user.api_limit_used || 0;
                 const usagePercent = (used / limit) * 100;
                 const usageColor = usagePercent > 90 ? "text-red-400" : usagePercent > 70 ? "text-amber-400" : "text-emerald-400";
@@ -210,11 +206,6 @@ export default function UsersPage() {
                           <DropdownMenuItem className="text-gray-300 hover:bg-gray-800">
                             View Details
                           </DropdownMenuItem>
-                          {!user.is_verified && (
-                            <DropdownMenuItem className="text-emerald-400 hover:bg-emerald-500/10" onClick={() => handleAction('verify', user)}>
-                              Verify User
-                            </DropdownMenuItem>
-                          )}
                           <DropdownMenuItem className="text-gray-300 hover:bg-gray-800" onClick={() => handleAction('reset-api', user)}>
                             Reset API Key
                           </DropdownMenuItem>

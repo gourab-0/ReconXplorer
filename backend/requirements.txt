@@ -1,11 +1,9 @@
 fastapi
 uvicorn[standard]
-sqlalchemy
+sqlalchemy>=2.0,<2.1
 psycopg2-binary
 python-dotenv
 supabase
-python-jose[cryptography]
-passlib[argon2]
 pydantic[email]
 fastapi-mail
 httpx
