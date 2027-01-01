@@ -58,7 +58,7 @@ This roadmap turns the current launch blockers into a sequence. Finish each gate
 1. Confirm the chosen identity provider and configure its production callback/redirect domains and email sender.
 2. Verify signup, email confirmation, login, session restoration/refresh, logout, and password recovery in a browser.
 3. Verify ordinary users receive no admin privileges and get `403` from admin API routes. Verify the approved admin account is promoted through the documented backend operation and that admin access is checked server-side.
-4. Verify production cookies use `HttpOnly`, `Secure`, and an appropriate `SameSite` policy, and verify CSRF protection on state-changing routes.
+4. The current browser-managed Supabase session must remain readable by frontend JavaScript because the dashboard and admin attach its access token to FastAPI requests. Its auth cookies therefore are not `HttpOnly`; setting that flag by itself would break authenticated API calls. If `HttpOnly` is required for launch, first move session handling and protected API calls behind a server-side/BFF layer, then verify `HttpOnly`, `Secure`, an appropriate `SameSite` policy, and CSRF protection on state-changing routes. `Secure` and `SameSite=Lax` are configured, but still need deployed-browser acceptance checks.
 5. Send real confirmation/recovery and scan-notification emails to test inboxes; validate sender-domain configuration and link destinations.
 
 **Done when:** User and admin flows pass in the deployed environment, email links return to the correct app, and no admin access depends only on frontend navigation.
