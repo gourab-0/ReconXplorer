@@ -1,3 +1,5 @@
+"use client"
+
 import { createContext, useContext, useEffect, useState } from "react"
 import { getSession, signOut } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/client"
