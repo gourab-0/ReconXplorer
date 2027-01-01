@@ -28,6 +28,14 @@ from app.models.vulnerability import Vulnerability
 load_dotenv()
 
 
+def get_database_url() -> str:
+    """Prefer the direct Supabase URL for migrations, then fall back to the app URL."""
+    url = os.getenv("MIGRATION_DATABASE_URL") or os.getenv("DATABASE_URL")
+    if not url:
+        raise RuntimeError("MIGRATION_DATABASE_URL or DATABASE_URL must be set")
+    return url
+
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -61,7 +69,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = os.getenv("DATABASE_URL")
+    url = get_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -83,7 +91,7 @@ def run_migrations_online() -> None:
     from sqlalchemy import create_engine
 
     connectable = create_engine(
-        os.getenv("DATABASE_URL"),
+        get_database_url(),
         pool_pre_ping=True,
     )
 
