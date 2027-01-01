@@ -1,18 +1,30 @@
-FROM node:20-alpine
-
+FROM node:20-alpine AS dependencies
 WORKDIR /app
+COPY frontend/admin/package.json frontend/admin/package-lock.json ./
+RUN npm ci
 
-# Install pnpm if needed, or just use npm
-RUN npm install -g pnpm
+FROM dependencies AS builder
+ARG INTERNAL_BACKEND_URL=http://backend:8000
+ARG NEXT_PUBLIC_DASHBOARD_URL=http://localhost:3000
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_SUPABASE_COOKIE_DOMAIN=
+ENV INTERNAL_BACKEND_URL=${INTERNAL_BACKEND_URL}
+ENV NEXT_PUBLIC_DASHBOARD_URL=${NEXT_PUBLIC_DASHBOARD_URL}
+ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+ENV NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+ENV NEXT_PUBLIC_SUPABASE_COOKIE_DOMAIN=${NEXT_PUBLIC_SUPABASE_COOKIE_DOMAIN}
+COPY frontend/admin/ ./
+RUN npm run build && npm prune --omit=dev && mkdir -p public
 
-# Using a standard path for copying (relative to context, which is project root)
-COPY frontend/admin/package.json frontend/admin/pnpm-lock.yaml* ./
-RUN pnpm install
-
-# Copy the rest of the files, excluding what is in .dockerignore
-COPY frontend/admin/ .
-
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder --chown=node:node /app/package.json ./package.json
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/.next ./.next
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/next.config.mjs ./next.config.mjs
+USER node
 EXPOSE 3001
-
-# Run in dev mode on port 3001
-CMD ["pnpm", "dev", "--port", "3001"]
+CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0", "--port", "3001"]

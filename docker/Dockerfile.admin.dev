@@ -1,0 +1,13 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY frontend/admin/package.json frontend/admin/package-lock.json ./
+RUN npm ci
+
+# Copy the rest of the files, excluding what is in .dockerignore
+COPY frontend/admin/ .
+
+EXPOSE 3001
+
+CMD ["npm", "run", "dev", "--", "--port", "3001"]

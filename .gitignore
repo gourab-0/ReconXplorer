@@ -6,6 +6,8 @@ API keys RX.txt
 .env.test.local
 .env.production.local
 backend/.env
+backend/.env.production
+.env.production
 frontend/.env.local
 frontend/admin/.env
 frontend/dashboard/.env.local
@@ -33,3 +35,4 @@ dist/
 # Tools & Binaries
 backend/ruby/
 backend/whatweb-bin/
+.neon

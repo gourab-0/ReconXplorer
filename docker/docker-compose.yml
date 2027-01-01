@@ -2,7 +2,7 @@ services:
   frontend:
     build:
       context: ..
-      dockerfile: docker/Dockerfile.frontend
+      dockerfile: docker/Dockerfile.frontend.dev
     ports:
       - "3000:3000"
     volumes:
@@ -10,13 +10,15 @@ services:
       - /app/node_modules
     env_file:
       - ../frontend/dashboard/.env.local
+    environment:
+      - INTERNAL_BACKEND_URL=http://backend:8000
     depends_on:
       - backend
 
   admin:
     build:
       context: ..
-      dockerfile: docker/Dockerfile.admin
+      dockerfile: docker/Dockerfile.admin.dev
     ports:
       - "3001:3001"
     volumes:
@@ -24,6 +26,8 @@ services:
       - /app/node_modules
     env_file:
       - ../frontend/admin/.env
+    environment:
+      - INTERNAL_BACKEND_URL=http://backend:8000
     depends_on:
       - backend
 
@@ -35,7 +39,5 @@ services:
       - "8000:8000"
     volumes:
       - ../backend/app:/app/app
-    environment:
-      - DATABASE_URL=postgresql://postgres:Gourab_2026@host.docker.internal:5432/reconxplorer
     env_file:
       - ../backend/.env

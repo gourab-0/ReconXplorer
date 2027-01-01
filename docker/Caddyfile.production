@@ -1,0 +1,25 @@
+app.{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy frontend:3000
+}
+
+admin.{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy admin:3001
+}
+
+{$DOMAIN}, www.{$DOMAIN} {
+    redir https://app.{$DOMAIN}{uri} permanent
+}
+
+app.zecuron.in {
+    redir https://app.{$DOMAIN}{uri} permanent
+}
+
+admin.zecuron.in {
+    redir https://admin.{$DOMAIN}{uri} permanent
+}
+
+zecuron.in, www.zecuron.in {
+    redir https://app.{$DOMAIN}{uri} permanent
+}
