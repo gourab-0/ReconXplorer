@@ -12,6 +12,7 @@ def log_admin_action(
     try:
         log = AuditLog(
             admin_id=admin_id,
+            actor_user_id=admin_id,
             action=action,
             target_user=target_user,
             details=details,
@@ -21,4 +22,26 @@ def log_admin_action(
         db.commit()
     except Exception as e:
         print(f"[AUDIT] Failed to log action: {e}")
+        db.rollback()
+
+
+def log_user_action(
+    db: Session,
+    user_id: str,
+    action: str,
+    target: str = None,
+    details: str = None,
+    ip_address: str = None,
+):
+    try:
+        db.add(AuditLog(
+            actor_user_id=user_id,
+            action=action,
+            target_user=target,
+            details=details,
+            ip_address=ip_address,
+        ))
+        db.commit()
+    except Exception as e:
+        print(f"[AUDIT] Failed to log user action: {e}")
         db.rollback()

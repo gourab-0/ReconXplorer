@@ -16,6 +16,7 @@ class TargetOut(BaseModel):
     id: UUID
     project_id: UUID
     value: str
+    is_active: bool = True
     created_at: datetime
 
     class Config:

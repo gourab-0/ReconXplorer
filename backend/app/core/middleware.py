@@ -1,6 +1,5 @@
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response
 
 import secrets
 
@@ -13,22 +12,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Generate CSP Nonce for this request
         nonce = secrets.token_urlsafe(16)
         request.state.csp_nonce = nonce
-
-        # 1. CSRF Protection for mutable requests
-        if request.method in ["POST", "PUT", "DELETE", "PATCH"]:
-            path = request.url.path
-            is_auth = "/auth/login" in path or "/auth/register" in path or "/auth/verify-otp" in path
-            
-            if not is_auth:
-                csrf_token_header = request.headers.get("X-CSRF-Token")
-                csrf_token_cookie = request.cookies.get("csrf_token")
-                
-                if not csrf_token_header or not csrf_token_cookie or csrf_token_header != csrf_token_cookie:
-                    return Response(
-                        content='{"detail": "CSRF token validation failed"}',
-                        status_code=403,
-                        media_type="application/json"
-                    )
 
         response = await call_next(request)
         

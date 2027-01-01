@@ -30,7 +30,13 @@ from app.services.tools import (
 MAX_SCAN_DURATION = 600 # 10 minutes in seconds
 
 from app.models.subdomain import Subdomain
+from app.models.target import Target
 from app.services.tools.manager import get_tool
+from app.core.scan_scope import is_scan_target_allowed
+
+def require_tool_available(tool_name: str) -> None:
+    if not is_tool_installed(tool_name):
+        raise RuntimeError(f"Required scan tool unavailable: {tool_name}")
 
 def execute_scan(
     scan_id,
@@ -47,6 +53,15 @@ def execute_scan(
 
         if not scan:
             print(f"[SCAN_EXECUTOR] Scan ID {scan_id} not found in DB.")
+            return
+
+        # Recheck scope immediately before starting external discovery tools.
+        target = db.query(Target).filter(Target.id == scan.target_id).first()
+        if not target or not target.is_active or not is_scan_target_allowed(target_value):
+            scan.status = "failed"
+            scan.error = "Target is disabled or outside the approved public scan scope."
+            scan.finished_at = datetime.utcnow()
+            db.commit()
             return
 
         # 2. Idempotency Guard (Inside Try)
@@ -82,13 +97,16 @@ def execute_scan(
         def task_subdomains():
             if scan.profile in ["full", "passive"]:
                 subfinder = get_tool("subfinder", target_value)
-                if subfinder and subfinder.is_installed():
-                    sub_res = subfinder.execute()
-                    # Use a fresh session for subdomain storage to avoid threading conflicts
-                    with SessionLocal() as s_db:
-                        for sub in sub_res.get("subdomains", []):
-                            s_db.add(Subdomain(scan_id=scan.id, subdomain=sub))
-                        s_db.commit()
+                if not subfinder or not subfinder.is_installed():
+                    raise RuntimeError("Required scan tool unavailable: subfinder")
+                sub_res = subfinder.execute()
+                if not sub_res.get("success"):
+                    raise RuntimeError(sub_res.get("error") or "Subfinder execution failed")
+                # Use a fresh session for subdomain storage to avoid threading conflicts
+                with SessionLocal() as s_db:
+                    for sub in sub_res.get("subdomains", []):
+                        s_db.add(Subdomain(scan_id=scan.id, subdomain=sub))
+                    s_db.commit()
 
         def task_osint():
             osint = get_tool("osint", target_value)
@@ -116,6 +134,7 @@ def execute_scan(
             future_osint = discovery_executor.submit(task_osint)
             future_pt = discovery_executor.submit(task_passive_threat)
 
+            future_sub.result()
             osint_res = future_osint.result()
             pt_res = future_pt.result()
 
@@ -145,8 +164,7 @@ def execute_scan(
             
             def run_single_tool(current_tool):
                 check_timeout()
-                if not is_tool_installed(current_tool):
-                    return None
+                require_tool_available(current_tool)
 
                 remaining_cmd = int(MAX_SCAN_DURATION - (time.time() - START_TIME))
                 xml_path = None
@@ -159,6 +177,9 @@ def execute_scan(
                     command = build_whatweb_command(target_value)
 
                 result = execute_command(command, timeout=max(30, remaining_cmd))
+                if result.get("returncode") != 0:
+                    detail = result.get("stderr") or f"exit code {result.get('returncode')}"
+                    raise RuntimeError(f"{current_tool} execution failed: {detail}")
                 return {"tool": current_tool, "result": result, "xml_path": xml_path}
 
             # Run tools in parallel
@@ -169,9 +190,8 @@ def execute_scan(
                     current_tool_name = futures[future]
                     try:
                         tool_data = future.result()
-                        if not tool_data: 
-                            print(f"[SCAN_EXECUTOR] Tool {current_tool_name} returned no data (possibly not installed).")
-                            continue
+                        if not tool_data:
+                            raise RuntimeError(f"Required scan tool unavailable: {current_tool_name}")
                         
                         current_tool = tool_data["tool"]
                         result = tool_data["result"]
@@ -207,7 +227,7 @@ def execute_scan(
                         print(f"[SCAN_EXECUTOR] Tool {current_tool} finished and saved.")
                     except Exception as tool_err:
                         print(f"[SCAN_EXECUTOR] Tool {current_tool_name} failed: {tool_err}")
-                        continue
+                        raise RuntimeError(f"{current_tool_name} failed: {tool_err}") from tool_err
 
         # --- PHASE 3: FINALIZATION ---
         check_timeout()

@@ -1,9 +1,9 @@
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.project import router as project_router
@@ -13,9 +13,9 @@ from app.api.routes.recon import router as recon_router
 from app.api.routes.dashboard import router as dashboard_router
 from app.api.routes.admin import router as admin_router
 from app.core.middleware import SecurityHeadersMiddleware
-
-# Initialize Rate Limiter
-limiter = Limiter(key_func=get_remote_address)
+from app.core.rate_limiter import limiter
+from app.config import settings
+from app.db.session import engine
 
 app = FastAPI(title="ReconXplorer API")
 
@@ -23,12 +23,7 @@ app = FastAPI(title="ReconXplorer API")
 # Use allow_origin_regex for maximum flexibility in dev environments
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
-    ],
+    allow_origins=[origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -63,6 +58,15 @@ def root():
 @limiter.limit("5/minute")
 def health_check(request: Request):
     return {"status": "healthy"}
+
+@app.get("/ready", include_in_schema=False)
+def readiness_check():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Service not ready") from exc
+    return {"status": "ready"}
 
 app.include_router(auth_router)
 app.include_router(project_router, prefix="/projects", tags=["Projects"])

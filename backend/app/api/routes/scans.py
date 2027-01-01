@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from sqlalchemy.orm import Session
 from typing import List
 from uuid import UUID
@@ -25,6 +25,10 @@ from app.services.email_service import send_scan_notification
 import json
 
 from app.core.tasks import run_scan_task
+from app.core.rate_limiter import limiter
+from app.core.scan_scope import is_scan_target_allowed
+from app.config import settings
+from app.services.audit_service import log_user_action
 import json
 from fastapi.responses import JSONResponse
 
@@ -79,9 +83,11 @@ def export_scan_json(
 
 @router.post(
     "/targets/{target_id}",
-    status_code=201
+    status_code=201,
 )
+@limiter.limit("10/minute")
 def create_scan(
+    request: Request,
     target_id: UUID,
     data: ScanCreate,
     background_tasks: BackgroundTasks, 
@@ -102,13 +108,50 @@ def create_scan(
     if not target:
         raise HTTPException(status_code=404, detail="Target not found")
 
+    client_ip = request.client.host if request.client else "unknown"
+
+    if not target.is_active:
+        log_user_action(
+            db, user_payload["sub"], "SCAN_BLOCKED_DISABLED_TARGET",
+            target=target.value, ip_address=client_ip,
+        )
+        raise HTTPException(status_code=403, detail="This target has been disabled.")
+
+    if not is_scan_target_allowed(target.value):
+        log_user_action(
+            db, user_payload["sub"], "SCAN_BLOCKED_SCOPE",
+            target=target.value, ip_address=client_ip,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Target is outside the approved public scan scope.",
+        )
+
     # 🛑 API Limit Check
-    db_user = db.query(User).filter(User.id == user_payload["sub"]).first()
+    db_user = db.query(User).filter(User.id == user_payload["sub"]).with_for_update().first()
     if not db_user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    active_scan_count = db.query(Scan).filter(
+        Scan.user_id == user_payload["sub"],
+        Scan.status.in_(["pending", "running", "active"]),
+    ).count()
+    if active_scan_count >= settings.MAX_CONCURRENT_SCANS_PER_USER:
+        log_user_action(
+            db, user_payload["sub"], "SCAN_BLOCKED_CONCURRENCY",
+            target=target.value, ip_address=client_ip,
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="Maximum concurrent scan limit reached.",
+        )
+
     cost = 2 if data.profile == "full" else 1
     if db_user.api_limit_used + cost > db_user.api_limit_daily:
+        log_user_action(
+            db, user_payload["sub"], "SCAN_BLOCKED_DAILY_QUOTA",
+            target=target.value, details=f"Required cost: {cost}", ip_address=client_ip,
+        )
         raise HTTPException(
             status_code=403, 
             detail=f"API Limit Exceeded. Used: {db_user.api_limit_used}/{db_user.api_limit_daily}. Required: {cost}"
@@ -143,6 +186,15 @@ def create_scan(
         print(f"[SCAN_START] DB commit FAILED: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail="Database persistence failed")
+
+    log_user_action(
+        db,
+        user_payload["sub"],
+        "SCAN_QUEUED",
+        target=target.value,
+        details=f"Profile: {profile}; tool: {tool}; scan_id: {scan.id}",
+        ip_address=client_ip,
+    )
 
     # 🚀 Background execution via abstraction layer
     run_scan_task(
@@ -308,11 +360,10 @@ def get_scan(
 
     scan.risk_history = summarize_history(all_target_scans)
     scan.risk_explanation = _get_risk_explanation(scan, recon_data)
-    
+
     # Populate subdomains
     from app.models.subdomain import Subdomain
     sub_objs = db.query(Subdomain).filter(Subdomain.scan_id == scan.id).all()
     scan.subdomains = [s.subdomain for s in sub_objs]
-    
+
     return scan
-    
