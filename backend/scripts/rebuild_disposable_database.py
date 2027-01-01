@@ -30,9 +30,9 @@ def main() -> None:
             "only for a disposable database."
         )
 
-    database_url = os.getenv("DATABASE_URL")
+    database_url = os.getenv("MIGRATION_DATABASE_URL") or os.getenv("DATABASE_URL")
     if not database_url:
-        raise SystemExit("DATABASE_URL is not set")
+        raise SystemExit("MIGRATION_DATABASE_URL or DATABASE_URL is not set")
 
     engine = create_engine(database_url, pool_pre_ping=True)
     managed_tables = set(Base.metadata.tables)

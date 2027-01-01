@@ -49,7 +49,10 @@ This project uses Alembic for database schema migrations.
   database. Its auth migration has already been applied. For a different disposable database, the guarded
   `scripts/rebuild_disposable_database.py` script requires
   `RESET_DISPOSABLE_DATABASE=YES` and refuses to run if it finds unrelated
-  public tables. Never use this path when data must be kept.
+  public tables. It uses `MIGRATION_DATABASE_URL` when set, otherwise
+  `DATABASE_URL`; it drops and recreates only model-managed public tables and
+  stamps the current Alembic head. This does not replay the migration chain.
+  Never use this path when data must be kept.
 - For a data-preserving database, the Alembic revision alone is not sufficient:
   compare the complete live schema with the models and prepare a reviewed
   baseline/bridge migration before applying updates. Do not use `alembic stamp

@@ -21,6 +21,21 @@ unknown schema differences. First review the live schema, the full migration
 chain, and the current `alembic_version` revision. Use a disposable database to
 prove any bootstrap or bridge migration.
 
+## Supabase public-schema RLS
+
+`backend/sql/supabase_public_rls_lockdown.sql` enables RLS on every ordinary
+and partitioned table in `public`, drops permissive policies, and revokes
+`anon` and `authenticated` table/sequence privileges. It also revokes matching
+default privileges for objects created by the current database role. Review
+the effects and take a backup before running it. It was not applied as part of
+this work. The backend must continue connecting with its server-side database
+role; browser clients must not query these application tables directly.
+
+Run the verification queries at the end of the SQL file after applying the
+script. Every table should show `rls_enabled = true`,
+`has_permissive_policy = false`, and both role-privilege columns false. The
+sequence query should show both usage columns false.
+
 Run the commands from `backend` in PowerShell. They are read-only until the
 explicit backup, restore, stamp, or upgrade commands below:
 
